@@ -12,15 +12,19 @@ function save() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } 
 
 var products = [];
 baseProducts.forEach(function(base){
-  (categoryBrandMap[base.id]||["Panasonic","Philips"]).forEach(function(brand,index){
-    var modelPrefix = {Panasonic:"SR",Philips:"HD",Tefal:"CY",Sharp:"R",Sunhouse:"SH",Kangaroo:"KG",PowerPac:"PP"}[brand]||"KH";
-    var modelNum = String(100 + base.id.length*7 + index*13);
+  (categoryBrandMap[base.id]||["Panasonic","Philips"]).forEach(function(brand){
+    var key = base.id + "-" + brand.toLowerCase();
+    var real = (typeof brandSpecs !== "undefined" && brandSpecs[key]) || null;
     products.push({
-      id:base.id+"-"+brand.toLowerCase(), categoryId:base.id, name:base.name,
-      img:(typeof brandImages!=="undefined"&&brandImages[base.id+"-"+brand.toLowerCase()])||base.img, desc:base.desc, price:Math.round(base.price*(brandPrices[brand]||1)*100)/100,
-      brand:brand, model:modelPrefix+modelNum,
-      specs:(base.specs||["Designed for everyday kitchen use","Easy-to-use controls","Compact modern design"]).slice(),
-      demo:true
+      id: key,
+      categoryId: base.id,
+      name: base.name,
+      img: (typeof brandImages !== "undefined" && brandImages[key]) || base.img,
+      desc: base.desc,
+      price: real ? real.price : Math.round(base.price * (brandPrices[brand] || 1) * 100) / 100,
+      brand: brand,
+      model: real ? real.model : "KH-100",
+      specs: (real && real.specs ? real.specs : (base.specs || ["Designed for everyday kitchen use"])).slice()
     });
   });
 });

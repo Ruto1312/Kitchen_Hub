@@ -24,7 +24,7 @@ baseProducts.forEach(function(base){
       price: real ? real.price : Math.round(base.price * (brandPrices[brand] || 1) * 100) / 100,
       brand: brand,
       model: real ? real.model : "KH-100",
-      specs: (real && real.specs ? real.specs : (base.specs || ["Designed for everyday kitchen use"])).slice()
+      specs: (real && real.specs ? real.specs : (base.specs || ["Designed for everyday kitchen use","Easy-to-use controls","Compact modern design"])).slice()
     });
   });
 });
@@ -43,9 +43,7 @@ function baseOf(id){return baseProducts.filter(function(p){return p.id===id})[0]
 /* Product text in the current language */
 function nameOf(p){return pText(p.categoryId||p.id,"name",p.name)}
 function descOf(p){return pText(p.categoryId||p.id,"desc",p.desc)}
-function specsOf(p){
-  return pText(p.id, "specs", null) || pText(p.categoryId || p.id, "specs", p.specs);
-}
+function specsOf(p){return pText(p.id,"specs",null)||pText(p.categoryId||p.id,"specs",p.specs)}
 function fullName(p){return p.brand+" "+nameOf(p)}
 
 /* Category groups for the filter chips (key = translation key in i18n.js) */

@@ -42,7 +42,8 @@ function doPost(e) {
 
 /* Waitlist and reservation sign-ups go to their own tab (only with consent) */
 function saveSignup(d) {
-  if (d.consent !== true || ["waitlist", "reservation"].indexOf(d.type) < 0) return ContentService.createTextOutput("ignored");
+  if (d.consent !== true || ["waitlist", "reservation", "order"].indexOf(d.type) < 0) return ContentService.createTextOutput("ignored");
+  if (d.type === "order") return saveOrder(d);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("Sign-ups") || makeSignupSheet(ss);
   // Older sheets only have columns A-J: add the new headers once
@@ -172,4 +173,39 @@ function setup() {
   ["D5:E5", "G5:H5", "J5:K5", "M5:N5"].forEach(function (r) { sm.getRange(r).setFontWeight("bold"); });
   sm.setFrozenRows(0);
   ss.setActiveSheet(sm);
+}
+
+
+/* ---------- Orders (real orders from the website checkout) ----------
+   Each order is one row in the "Orders" tab. The grey columns on the right are
+   for your team to fill in after payment and delivery. They are your evidence
+   for the Customer Verification Portfolio (payment proof, delivery proof,
+   feedback, consent, relationship to the team). */
+var ORDER_HEADERS = ["Time", "Order No", "Status", "Name", "Phone / Viber", "City", "Address", "Items",
+                     "Total ($)", "Total (Ks)", "Total (VND)", "Payment method", "Delivery note", "Language", "Visitor ID",
+                     "Date paid", "Amount paid", "Payment evidence", "Date delivered", "Delivery evidence",
+                     "Customer feedback", "Relationship to team", "Consent to verify (Y/N)"];
+
+function saveOrder(d) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("Orders") || makeOrderSheet(ss);
+  sh.appendRow([
+    new Date(), clean(d.order), "New", clean(d.name), clean(d.phone), clean(d.city), clean(d.address), clean(d.items),
+    typeof d.total === "number" ? d.total : "", d.totalMmk || "", d.totalVnd || "", clean(d.payment), clean(d.note),
+    clean(d.lang), clean(d.visitor)
+  ]);
+  return ContentService.createTextOutput("ok");
+}
+function makeOrderSheet(ss) {
+  var sh = ss.insertSheet("Orders");
+  sh.appendRow(ORDER_HEADERS);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, 15).setFontWeight("bold").setBackground("#1F5145").setFontColor("#ffffff");
+  sh.getRange(1, 16, 1, ORDER_HEADERS.length - 15).setFontWeight("bold").setBackground("#666666").setFontColor("#ffffff");
+  sh.getRange("A:A").setNumberFormat("yyyy-mm-dd hh:mm");
+  sh.getRange("E:E").setNumberFormat("@");
+  sh.getRange("C2:C").setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList(["New", "Confirmed", "Paid", "Delivered", "Cancelled", "Refunded"], true).build());
+  sh.setColumnWidth(7, 260); sh.setColumnWidth(8, 260);
+  return sh;
 }

@@ -434,3 +434,25 @@ body.lang-my .cmp-col li{line-height:1.8}
 .age-opts label:hover span{border-color:var(--brand)}
 .age-opts input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
 .age-opts input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+
+.price .alt{font-size:.7em;font-weight:500;opacity:.7}
+.vnnote{font-size:.85rem;opacity:.75;margin:.25rem 0 .75rem}
+
+
+/* ----- Delivery & support section, order recap ----- */
+.delivery{padding:4rem 0;background:var(--soft)}
+.delivery h2,.delivery .sub{text-align:center}
+.del-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1.6rem}
+.del-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.2rem 1.3rem;box-shadow:var(--shadow);position:relative}
+.del-card h3{margin:.2rem 0 .5rem;font-size:1.05rem}
+.del-card p,.del-card li{color:var(--muted);font-size:.93rem;margin:.3rem 0}
+.del-card ul,.del-card ol{margin:.3rem 0;padding-left:1.2rem}
+.del-n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-size:.8rem;font-weight:700}
+ul.sup{list-style:none;padding:0}
+.recap{width:100%;margin:.8rem 0;border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;text-align:left}
+.rline{display:flex;justify-content:space-between;gap:.8rem;padding:.3rem 0;font-size:.92rem}
+.rtotal{font-weight:700;border-top:1px solid var(--line);margin-top:.3rem;padding-top:.5rem}
+.rvnd{color:var(--muted);font-size:.85rem}
+.ordline{margin:.4rem 0}.ordline b{font-size:1.2rem;color:var(--brand)}
+.donenext{font-size:.9rem;color:var(--muted)}
+.done-help{font-size:.9rem;text-align:left;width:100%}

@@ -2,7 +2,7 @@
    APP LOGIC - cart, search, category filters, brand panel, modal,
    language switch. Loads after products.js and i18n.js.
    ============================================================ */
-var baseProducts = mainProducts.concat(moreProducts);
+var baseProducts = mainProducts.concat(moreProducts).filter(function(b){return (typeof HIDDEN_CATEGORIES==="undefined") || HIDDEN_CATEGORIES.indexOf(b.id)<0});
 
 /* ----- Cart state (saved in the browser so it survives a refresh) ----- */
 var CART_KEY = "kitchenHavenCart";
@@ -12,19 +12,20 @@ function save() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } 
 
 var products = [];
 baseProducts.forEach(function(base){
-  (categoryBrandMap[base.id]||["Panasonic","Philips"]).forEach(function(brand){
-    var key = base.id + "-" + brand.toLowerCase();
-    var real = (typeof brandSpecs !== "undefined" && brandSpecs[key]) || null;
+  (categoryBrandMap[base.id]||["Panasonic","Philips"]).forEach(function(brand,index){
+    var modelPrefix = {Panasonic:"SR",Philips:"HD",Tefal:"CY",Sharp:"R",Sunhouse:"SH",Kangaroo:"KG",PowerPac:"PP"}[brand]||"KH";
+    var modelNum = String(100 + base.id.length*7 + index*13);
+    var key = base.id+"-"+brand.toLowerCase();
+    var real = (typeof realModels!=="undefined") && realModels[key];
     products.push({
-      id: key,
-      categoryId: base.id,
-      name: base.name,
-      img: (typeof brandImages !== "undefined" && brandImages[key]) || base.img,
-      desc: base.desc,
-      price: real ? real.price : Math.round(base.price * (brandPrices[brand] || 1) * 100) / 100,
-      brand: brand,
-      model: real ? real.model : "KH-100",
-      specs: (real && real.specs ? real.specs : (base.specs || ["Designed for everyday kitchen use","Easy-to-use controls","Compact modern design"])).slice()
+      id:key, categoryId:base.id, name:base.name,
+      img:(typeof brandImages!=="undefined"&&brandImages[key])||base.img, desc:base.desc,
+      price: real ? Math.round(real.vnd/VND_PER_USD*100)/100 : Math.round(base.price*(brandPrices[brand]||1)*100)/100,
+      vnd: real ? real.vnd : null,
+      brand:brand, model: real ? real.model : modelPrefix+modelNum,
+      specs: real ? real.specs.slice() : (base.specs||["Designed for everyday kitchen use","Easy-to-use controls","Compact modern design"]).slice(),
+      specsMy: real ? real.specsMy : null,
+      real: !!real, demo: !real
     });
   });
 });
@@ -36,6 +37,11 @@ function money(n){
   if(CUR==="USD") return "$"+n.toFixed(2);
   return (Math.round(n*EXCHANGE_RATE/100)*100).toLocaleString("en-US")+" "+t("cur.ks");
 }
+/* Shows the chosen currency large, and the other one beside it (e.g. 3,500,000 Ks · $77.88) */
+function moneyBoth(n){
+  var other = CUR==="USD" ? (Math.round(n*EXCHANGE_RATE/100)*100).toLocaleString("en-US")+" "+t("cur.ks") : "$"+n.toFixed(2);
+  return money(n)+' <small class="alt">· '+other+'</small>';
+}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function $(id){return document.getElementById(id)}
 function find(id){return all.filter(function(p){return p.id===id})[0]}
@@ -43,13 +49,13 @@ function baseOf(id){return baseProducts.filter(function(p){return p.id===id})[0]
 /* Product text in the current language */
 function nameOf(p){return pText(p.categoryId||p.id,"name",p.name)}
 function descOf(p){return pText(p.categoryId||p.id,"desc",p.desc)}
-function specsOf(p){return pText(p.id,"specs",null)||pText(p.categoryId||p.id,"specs",p.specs)}
+function specsOf(p){ if(p.real) return (LANG==="my" && p.specsMy) ? p.specsMy : p.specs; return pText(p.categoryId||p.id,"specs",p.specs); }
 function fullName(p){return p.brand+" "+nameOf(p)}
 
 /* Category groups for the filter chips (key = translation key in i18n.js) */
 var GROUPS={"Cooking":["air-fryer","pressure-cooker","multi-cooker","rice-cooker","indoor-grill","microwave"],
             "Prep":["blender","food-processor","electric-kettle"],
-            "Breakfast":["toaster"],"Cooling":["mini-fridge"]};
+            "Breakfast":["toaster"],"Cooling":["mini-fridge"],"Kitchenware":["frying-pan"]};
 var activeGroup="All";
 function brandsOf(id){return all.filter(function(p){return p.categoryId===id});}
 function fromPrice(id){return Math.min.apply(null,brandsOf(id).map(function(p){return p.price}));}
@@ -57,12 +63,14 @@ function fromPrice(id){return Math.min.apply(null,brandsOf(id).map(function(p){r
 function categoryCard(base){
   var list=brandsOf(base.id);
   return '<button class="category-card" type="button" aria-expanded="false" data-category="'+base.id+'">'+
-    '<div class="pic"><img src="'+esc(base.img)+'" alt="" loading="lazy"><span class="count-pill">'+t("card.brands",{n:num(list.length)})+'</span></div>'+
+    '<div class="pic"><img src="'+esc(base.img)+'" alt="" loading="lazy"><span class="count-pill">'+(list.length===1?t("card.brand1"):t("card.brands",{n:num(list.length)}))+'</span></div>'+
     '<div class="info"><h3>'+esc(nameOf(base))+'</h3><p class="meta">'+t("card.from",{p:'<b>'+money(fromPrice(base.id))+'</b>'})+'</p>'+
     '<span class="choose">'+t("card.compare")+' <span class="chev" aria-hidden="true">⌄</span></span></div></button>';
 }
 function renderChips(){
-  $("chips").innerHTML=["All"].concat(Object.keys(GROUPS)).map(function(g){
+  var shown=Object.keys(GROUPS).filter(function(g){return GROUPS[g].some(function(id){return baseProducts.some(function(b){return b.id===id})})});
+  if(shown.indexOf(activeGroup)<0) activeGroup="All";
+  $("chips").innerHTML=["All"].concat(shown).map(function(g){
     return '<button type="button" class="chip'+(g===activeGroup?' active':'')+'" data-group="'+esc(g)+'">'+t("g."+g)+'</button>';}).join("");
 }
 function renderProducts(){
@@ -87,10 +95,10 @@ var openCard=null;
 function brandCard(p,cheapest){
   return '<article class="bcard">'+
     (cheapest?'<span class="badge">'+t("best")+'</span>':'')+
-    '<button class="bpic" data-open="'+p.id+'" aria-label="'+esc(t("details.for",{name:fullName(p)}))+'"><img src="'+esc(p.img)+'" alt=""></button>'+
+    '<button class="bpic" data-open="'+p.id+'" aria-label="'+esc(t("details.for",{name:fullName(p)}))+'"><img src="'+esc(p.img)+'" alt="" onerror="this.onerror=null;this.src=\''+esc(baseOf(p.categoryId).img)+'\'"></button>'+
     '<div class="bbody"><div class="brow"><span class="brand-tag">'+esc(p.brand)+'</span><span class="model">'+esc(p.model)+'</span></div>'+
     '<p class="bspec">'+esc(specsOf(p)[0]||descOf(p))+'</p>'+
-    '<div class="bfoot"><span class="price">'+money(p.price)+'</span>'+
+    '<div class="bfoot"><span class="price">'+moneyBoth(p.price)+'</span>'+
     '<span class="bactions"><button class="lnk" data-open="'+p.id+'">'+t("details")+'</button><button class="add" data-id="'+p.id+'" aria-label="'+esc(t("add.for",{name:fullName(p)}))+'">'+t("add")+'</button></span></div></div></article>';
 }
 function openPanel(cardEl,noScroll){
@@ -162,22 +170,38 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeCart()}
 $("toCheckout").onclick=function(){show("vCheckout")};
 $("back").onclick=function(){show("vCart")};
 $("keep").onclick=closeCart;
+var lastOrder=null;
+function vndOf(p){return p.vnd||Math.round(p.price*VND_PER_USD)}
+function mmkOf(usd){return Math.round(usd*EXCHANGE_RATE/100)*100}
+function renderRecap(){
+  if(!lastOrder) return;
+  $("ordno").textContent=lastOrder.no;
+  $("recap").innerHTML=lastOrder.lines.map(function(l){
+    return '<div class="rline"><span>'+esc(l.name)+' × '+l.qty+'</span><span>'+money(l.usd)+'</span></div>';
+  }).join("")+'<div class="rline rtotal"><span>'+t("d.total")+'</span><span>'+moneyBoth(lastOrder.usd)+'</span></div>'+
+  '<div class="rline rvnd"><span>'+t("recap.vnd")+'</span><span>'+lastOrder.vnd.toLocaleString("en-US")+' ₫</span></div>'+
+  '<div class="rline"><span>'+t("f.payment")+'</span><span>'+esc(lastOrder.payment)+'</span></div>';
+  $("done-help").innerHTML=supportHtml(true);
+}
 $("co").addEventListener("submit",function(e){
   e.preventDefault();
-  var form=readForm(this); if(!form) return;   // name, phone, city and consent required
-  var ordno="KH"+Math.floor(10000+Math.random()*90000);
-  $("ordno").textContent=ordno;
+  var form=readForm(this); if(!form) return;
+  var d=new Date(), ordno="KH"+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+Math.floor(100+Math.random()*900);
   var bought=Object.keys(cart).filter(function(id){return cart[id]>0&&find(id)});
   var value=bought.reduce(function(sum,id){return sum+cart[id]*find(id).price},0);
+  var vnd=bought.reduce(function(sum,id){return sum+cart[id]*vndOf(find(id))},0);
+  var itemsText=bought.map(function(id){var p=find(id);return p.brand+" "+p.name+(p.model?" "+p.model:"")+" x"+cart[id]}).join("; ");
+  var payOpt=SHOP.payments.filter(function(p){return p.id===form.payment})[0]||SHOP.payments[0];
   track("order_placed",{
     product:bought.map(function(id){var p=find(id);return p.brand+" "+p.name+" x"+cart[id]}).join("; "),
     price:Math.round(value*100)/100,
     ga:{name:"purchase",params:{transaction_id:ordno,currency:"USD",value:value,items:bought.map(function(id){return gaItem(find(id),cart[id])})}}
   });
-  // reservation = sign-up with the items in the cart
-  sendSignup({type:"reservation",name:form.name,phone:form.phone,city:form.city,
-    items:bought.map(function(id){var p=find(id);return p.brand+" "+p.name+" x"+cart[id]}).join("; "),
-    total:Math.round(value*100)/100});
+  sendSignup({type:"order",order:ordno,name:form.name,phone:form.phone,city:form.city,address:form.address,payment:payOpt.en,note:form.note,
+    items:itemsText,total:Math.round(value*100)/100,totalMmk:mmkOf(value),totalVnd:vnd});
+  lastOrder={no:ordno,usd:value,vnd:vnd,payment:(payOpt[LANG]||payOpt.en),
+    lines:bought.map(function(id){var p=find(id);return {name:fullName(p),qty:cart[id],usd:cart[id]*p.price}})};
+  renderRecap();
   cart={};save();renderCart();this.reset();show("vDone");
 });
 $("q").addEventListener("input",function(){renderProducts()});
@@ -195,10 +219,10 @@ var modalId=null;
 function openModal(id){
   var p=find(id); if(!p) return; modalId=id;
   $("mbox").innerHTML = '<button class="mx" id="mclose" aria-label="'+esc(t("close"))+'">×</button>'+
-    '<div class="pic"><img src="'+esc(p.img)+'" alt="'+esc(fullName(p))+'"></div>'+
-    '<div class="mtext"><span class="brand-tag">'+esc(p.brand)+'</span><h2>'+esc(nameOf(p))+'</h2><p class="model-note">'+t("m.model")+': '+esc(p.model)+'</p><div class="price big">'+money(p.price)+'</div><p class="mdesc">'+esc(descOf(p))+'</p>'+
+    '<div class="pic"><img src="'+esc(p.img)+'" alt="'+esc(fullName(p))+'" onerror="this.onerror=null;this.src=\''+esc(baseOf(p.categoryId).img)+'\'"></div>'+
+    '<div class="mtext"><span class="brand-tag">'+esc(p.brand)+'</span><h2>'+esc(nameOf(p))+'</h2>'+(p.real&&p.model?'<p class="model-note">'+t("m.model")+': '+esc(p.model)+'</p>':'')+'<div class="price big">'+moneyBoth(p.price)+'</div>'+(p.real?'<p class="vnnote">'+t("m.vn",{v:p.vnd.toLocaleString("en-US"),r:VND_PER_USD.toLocaleString("en-US")})+'</p>':'')+'<p class="mdesc">'+esc(descOf(p))+'</p>'+
     '<h4>'+t("m.specs")+'</h4><ul>'+specsOf(p).map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+'</ul>'+
-    '<button class="btn full" data-id="'+p.id+'">'+t("add.cart")+'</button><p class="sample">'+t("m.sample")+'</p></div>';
+    '<button class="btn full" data-id="'+p.id+'">'+t("add.cart")+'</button><p class="sample">'+(p.real?t("m.real"):t("m.sample"))+'</p></div>';
   $("modal").classList.add("open");
   $("mclose").focus();
 }
@@ -213,16 +237,47 @@ document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){ if($("modal").classList.contains("open")) closeModal(); else if(openCard){var c=openCard;closePanel();c.focus();} }
 });
 
+
+/* ----- Delivery & support section (texts come from i18n.js, details from shop-info.js) ----- */
+function sv(f){return f? (f[LANG]||f.en||""):""}
+function supportHtml(short){
+  var s=SHOP.support, rows=[];
+  if(s.phone) rows.push(t("sup.phone")+': <a href="tel:'+esc(s.phone.replace(/[^+0-9]/g,""))+'">'+esc(s.phone)+'</a>');
+  if(s.viber) rows.push('Viber: '+esc(s.viber));
+  if(s.telegram) rows.push('Telegram: '+esc(s.telegram));
+  if(s.facebook) rows.push('Facebook: <a href="'+esc(s.facebook)+'" target="_blank" rel="noopener">'+esc(s.facebook.replace(/^https?:\/\//,""))+'</a>');
+  if(s.email) rows.push('Email: <a href="mailto:'+esc(s.email)+'">'+esc(s.email)+'</a>');
+  var hrs=sv(s.hours); if(hrs) rows.push(t("sup.hours")+': '+esc(hrs));
+  if(!rows.length) return short?"":'<p>'+t("del.help.none")+'</p>';
+  return (short?'<b>'+t("del.help.t")+'</b>':'')+'<ul class="sup">'+rows.map(function(r){return '<li>'+r+'</li>'}).join("")+'</ul>';
+}
+function renderDelivery(){
+  var rate=VND_PER_USD.toLocaleString("en-US"), fx=EXCHANGE_RATE.toLocaleString("en-US");
+  var ship='<p>'+t("del.ship.p")+'</p>'; var dt=sv(SHOP.deliveryTime), df=sv(SHOP.deliveryFee), wy=sv(SHOP.warranty);
+  ship+= (dt||df)? '<ul>'+(dt?'<li>'+esc(dt)+'</li>':'')+(df?'<li>'+esc(df)+'</li>':'')+'</ul>' : '<p>'+t("del.ship.confirm")+'</p>';
+  if(wy) ship+='<p><b>'+t("del.warranty")+':</b> '+esc(wy)+'</p>';
+  var cards=[
+    ["del.price.t",'<p>'+t("del.price.p",{r:rate,x:fx})+'</p>'],
+    ["del.order.t",'<ol><li>'+t("del.order.1")+'</li><li>'+t("del.order.2")+'</li><li>'+t("del.order.3")+'</li><li>'+t("del.order.4")+'</li></ol>'],
+    ["del.pay.t",'<ul>'+SHOP.payments.map(function(p){return '<li>'+esc(p[LANG]||p.en)+'</li>'}).join("")+'</ul><p>'+t("del.pay.p")+'</p>'],
+    ["del.ship.t",ship],
+    ["del.help.t",'<p>'+t("del.help.p")+'</p>'+supportHtml(false)],
+    ["del.limits.t",'<ul>'+SHOP.limits.map(function(l){return '<li>'+esc(l[LANG]||l.en)+'</li>'}).join("")+'</ul>']
+  ];
+  $("del-grid").innerHTML=cards.map(function(c,i){return '<div class="del-card"><span class="del-n">'+(i+1)+'</span><h3>'+t(c[0])+'</h3>'+c[1]+'</div>'}).join("");
+}
+
 /* ----- Language switch (EN / မြန်မာ) ----- */
 function renderAll(){
   applyStaticText();
-  $("hero-stat").innerHTML=t("hero.stat",{c:num(baseProducts.length),b:num(Object.keys(brandPrices).length)});
+  $("hero-stat").innerHTML=t("hero.stat",{c:num(baseProducts.length),b:num(Object.keys(baseProducts.reduce(function(o,p){(categoryBrandMap[p.id]||[]).forEach(function(n){o[n]=1});return o},{})).length)});
   [].forEach.call(document.querySelectorAll("[data-cur]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-cur")===CUR?"true":"false")});
   renderChips();
   var reopen=renderProducts();
   if(reopen){var c=$("category-grid").querySelector('[data-category="'+reopen+'"]'); if(c) openPanel(c,true);}
   renderCart(); show(drawerView);
   renderDeck();
+  renderDelivery(); renderRecap();
   if(modalId) openModal(modalId);
 }
 document.addEventListener("click",function(e){

@@ -13,6 +13,7 @@ function sendSignup(data){
   var row = {
     event: "signup", type: data.type, name: data.name, phone: data.phone, city: data.city,
     want: data.want || "", age: data.age || "", items: data.items || "", total: (typeof data.total === "number") ? data.total : "",
+    address: data.address || "", payment: data.payment || "", note: data.note || "", order: data.order || "", totalMmk: data.totalMmk || "", totalVnd: data.totalVnd || "",
     consent: true, lang: (typeof LANG !== "undefined") ? LANG : "", visitor: KH_VISITOR
   };
   if (GOOGLE_SHEET_URL) {
@@ -27,11 +28,13 @@ function sendSignup(data){
 /* Read and check a form: name, phone, city and consent are required */
 function readForm(form){
   var f = form.elements, ok = true;
-  var data = { name: f.name.value.trim(), phone: f.phone.value.trim(), city: f.city.value, want: f.want ? f.want.value : "", age: f.age ? f.age.value : "" };
+  var data = { name: f.name.value.trim(), phone: f.phone.value.trim(), city: f.city.value, want: f.want ? f.want.value : "", age: f.age ? f.age.value : "",
+    address: f.address ? f.address.value.trim() : "", payment: f.payment ? f.payment.value : "", note: f.note ? f.note.value.trim() : "" };
   [f.name, f.phone, f.city].forEach(function(input){
     var bad = !input.value.trim() || (input === f.phone && input.value.replace(/[^0-9]/g, "").length < 6);
     input.classList.toggle("invalid", bad); if (bad) ok = false;
   });
+  if (f.address) { var noAddr = f.address.value.trim().length < 8; f.address.classList.toggle("invalid", noAddr); if (noAddr) ok = false; }
   f.consent.parentNode.classList.toggle("invalid", !f.consent.checked);
   if (!f.consent.checked) ok = false;
   form.querySelector(".form-err").hidden = ok;
@@ -45,6 +48,11 @@ function fillSelects(){
     s.innerHTML = '<option value="">' + t("city.choose") + '</option>' +
       CITIES.map(function(c){ return '<option value="' + c + '">' + t("city." + c) + '</option>'; }).join("");
     s.value = v;
+  });
+  [].forEach.call(document.querySelectorAll(".pay-select"), function(s){
+    var v = s.value;
+    s.innerHTML = SHOP.payments.map(function(p){ return '<option value="' + p.id + '">' + esc(p[LANG] || p.en) + '</option>'; }).join("");
+    if (v) s.value = v;
   });
   [].forEach.call(document.querySelectorAll(".want-select"), function(s){
     var v = s.value;

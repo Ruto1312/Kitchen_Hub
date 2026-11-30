@@ -92,3 +92,14 @@ Google Analytics only works on the published site (GitHub Pages), not when you o
 | `order_placed` | Someone reserves an order (products and total only; their name and phone go to the Sign-ups tab) |
 | `feedback` | Someone answers the quick poll |
 | `switch_language` | Someone switches between English and Burmese |
+
+
+## Real orders (new)
+
+The website checkout now sends real orders to a tab called **Orders**.
+After you paste the updated `google-apps-script.gs`, you must deploy again:
+Deploy > Manage deployments > pencil icon > Version: New version > Deploy.
+The URL stays the same. The first order creates the Orders tab by itself.
+
+Use the grey columns on the right (date paid, payment evidence, delivery evidence, feedback,
+relationship to team, consent) to build your Customer Verification Portfolio.

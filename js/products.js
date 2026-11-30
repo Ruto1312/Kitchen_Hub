@@ -60,9 +60,9 @@ var brandPrices = {"Panasonic":1.08,"Philips":1.18,"Tefal":1.12,"Sharp":1.05,"Su
 /* BRAND PHOTOS (optional): give one brand's product its own photo.
    Key = "<category-id>-<brand in lowercase>". Any product not listed here
    uses the category photo. Example:
-   "air-fryer-philips": "images/air-fryer-philips.jpg",                  */
+   "air-fryer-philips": "images/air-fryer-philips.webp",                  */
 var brandImages = {
-  "air-fryer-philips": "images/air-fryer-philips.jpg",
+  "air-fryer-philips": "images/air-fryer-philips.webp",
   "air-fryer-tefal": "images/air-fryer-tefal.jpg",
   "pressure-cooker-tefal": "images/pressure-cooker-tefal.jpg",
   "electric-kettle-philips": "images/electric-kettle-philips.jpg",
@@ -76,14 +76,14 @@ var brandImages = {
   "rice-cooker-panasonic": "images/rice-cooker-panasonic.jpg",
   "rice-cooker-philips": "images/rice-cooker-philips.jpg",
   "rice-cooker-sunhouse": "images/rice-cooker-sunhouse.jpg",
-  "blender-panasonic": "images/blender-panasonic.jpg",
+  "blender-panasonic": "images/blender-panasonic.png",
   "blender-philips": "images/blender-philips.jpg",
   "frying-pan-sunhouse": "images/frying-pan-sunhouse.jpg",
   "frying-pan-elmich": "images/frying-pan-elmich.jpg",
   "toaster-philips": "images/toaster-philips.jpg",
   "indoor-grill-kangaroo": "images/indoor-grill-kangaroo.jpg",
   "air-fryer-sunhouse": "images/air-fryer-sunhouse.jpg",
-  "food-processor-panasonic": "images/food-processor-panasonic.jpg",
+  "food-processor-panasonic": "images/food-processor-panasonic.webp",
   "toaster-panasonic": "images/toaster-panasonic.jpg"
 };
 
